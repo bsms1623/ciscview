@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>MWData Field Reference</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            line-height: 1.6;
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        h1 {
+            color: #333;
+            border-bottom: 3px solid #0066cc;
+            padding-bottom: 10px;
+        }
+        h2 {
+            color: #0066cc;
+            margin-top: 30px;
+        }
+        code {
+            background-color: #f0f0f0;
+            padding: 2px 5px;
+            border-radius: 3px;
+            font-family: 'Courier New', monospace;
+        }
+        table {
+            border-collapse: collapse;
+            width: 100%;
+            margin: 15px 0;
+            background-color: white;
+        }
+        table td, table th {
+            border: 1px solid #ddd;
+            padding: 12px;
+            text-align: left;
+        }
+        table th {
+            background-color: #0066cc;
+            color: white;
+        }
+        table tr:nth-child(even) {
+            background-color: #f9f9f9;
+        }
+        .note {
+            background-color: #e3f2fd;
+            border-left: 4px solid #0066cc;
+            padding: 10px 15px;
+            margin: 15px 0;
+        }
+        .back-link {
+            margin: 20px 0;
+        }
+    </style>
+</head>
+<body>
+
+<h1>MWData Field Reference</h1>
+
+<div class="back-link">
+<p><a href="plugin_dev_guide.html">← Back to Plugin Development Guide</a></p>
+</div>
+
+<div class="note">
+<strong>About Field Names:</strong> In Python, all field names use snake_case convention (e.g., <code>echo_time</code>, <code>nr_pnts</code>). Access them as attributes: <code>data.echo_time</code>, <code>data.n_phase1</code>, etc.
+</div>
+
+<div class="note">
+<strong>Data Layout:</strong> All 4D arrays use canonical <strong>XYZT</strong> layout. See the <a href="#data-layout-reference">Data Layout Reference</a> section below for details.
+</div>
+
+<h2>Scalar Parameters (float)</h2>
+
+<p>All scalar parameters are stored as <code>double</code> (64-bit floating point) values.</p>
+
+<table>
+<tr><th>Field Name</th><th>Description</th></tr>
+<tr><td><code>data.acq_time</code></td><td>Total acquisition time in milliseconds</td></tr>
+<tr><td><code>data.amplitude_90</code></td><td>90-degree RF pulse amplitude</td></tr>
+<tr><td><code>data.amplitude_180</code></td><td>180-degree RF pulse amplitude</td></tr>
+<tr><td><code>data.b1_freq</code></td><td>B1 radiofrequency in MHz</td></tr>
+<tr><td><code>data.bandwidth</code></td><td>Receiver bandwidth in kHz</td></tr>
+<tr><td><code>data.d_phase1</code></td><td>Pixel size in phase1 dimension (mm)</td></tr>
+<tr><td><code>data.d_phase2</code></td><td>Pixel size in phase2 dimension (mm)</td></tr>
+<tr><td><code>data.d_read</code></td><td>Pixel size in read dimension (mm)</td></tr>
+<tr><td><code>data.dwell_time</code></td><td>Dwell time (sampling interval) in microseconds</td></tr>
+<tr><td><code>data.echo_time</code></td><td>Echo time (TE) in milliseconds</td></tr>
+<tr><td><code>data.fov_phase1</code></td><td>Field of view in phase1 dimension (mm)</td></tr>
+<tr><td><code>data.fov_phase2</code></td><td>Field of view in phase2 dimension (mm)</td></tr>
+<tr><td><code>data.fov_read</code></td><td>Field of view in read dimension (mm)</td></tr>
+<tr><td><code>data.hf_factor</code></td><td>Half-Fourier factor (for partial k-space acquisition)</td></tr>
+<tr><td><code>data.image_max_value</code></td><td>Maximum pixel value for display windowing</td></tr>
+<tr><td><code>data.image_min_value</code></td><td>Minimum pixel value for display windowing</td></tr>
+<tr><td><code>data.pulse_length</code></td><td>RF pulse length in microseconds</td></tr>
+<tr><td><code>data.ramp_time</code></td><td>Gradient ramp time in microseconds</td></tr>
+<tr><td><code>data.rep_time</code></td><td>Repetition time (TR) in milliseconds</td></tr>
+<tr><td><code>data.rx_gain</code></td><td>Receiver gain setting</td></tr>
+<tr><td><code>data.rx_phase</code></td><td>Receiver phase offset in degrees</td></tr>
+</table>
+
+<h2>Integer Parameters (int)</h2>
+
+<p>All integer parameters are stored as 32-bit signed integers.</p>
+
+<div class="note">
+<strong>Dimension auto-sync:</strong> After a plugin returns, CISCView automatically synchronises <code>t_dim</code>, <code>nr_pnts</code>, <code>nr_pnts_recon</code>, <code>n_phase1</code>, and <code>n_phase2</code> from the actual shape of the returned <code>data.image</code> array. You do not need to update these manually — a plugin like a T2 mapper that collapses the T dimension to 1 will have the UI time slider updated automatically.
+</div>
+
+<table>
+<tr><th>Field Name</th><th>Description</th></tr>
+<tr><td><code>data.et_length</code></td><td>Echo train length (number of echoes per excitation)</td></tr>
+<tr><td><code>data.exp_nr</code></td><td>Experiment number</td></tr>
+<tr><td><code>data.n_dummies</code></td><td>Number of dummy scans (discarded acquisitions for steady state)</td></tr>
+<tr><td><code>data.n_phase1</code></td><td>Number of phase encoding steps in first phase direction</td></tr>
+<tr><td><code>data.n_phase2</code></td><td>Number of phase encoding steps in second phase direction (for 3D)</td></tr>
+<tr><td><code>data.nr_pnts</code></td><td>Number of points acquired in read direction</td></tr>
+<tr><td><code>data.nr_pnts_recon</code></td><td>Number of points after reconstruction (may differ if oversampling)</td></tr>
+<tr><td><code>data.nr_scans</code></td><td>Number of signal averages</td></tr>
+<tr><td><code>data.over_sampling_factor</code></td><td>Oversampling factor applied along the read direction (typically 1 or 2)</td></tr>
+<tr><td><code>data.t_dim</code></td><td>Number of volumes (T dimension). <strong>Automatically updated</strong> by CISCView after plugin return to match the actual T size of the returned <code>data.image</code> array.</td></tr>
+</table>
+
+<h2>String Parameters (str)</h2>
+
+<p>String parameters contain acquisition settings and metadata. Empty strings indicate the parameter was not set.</p>
+
+<table>
+<tr><th>Field Name</th><th>Description</th></tr>
+<tr><td><code>data.accumulate</code></td><td>Accumulation mode setting (e.g., "yes", "no")</td></tr>
+<tr><td><code>data.auto_phase</code></td><td>Automatic phase correction setting</td></tr>
+<tr><td><code>data.circ_window</code></td><td>Circular windowing filter setting</td></tr>
+<tr><td><code>data.data_directory</code></td><td>Source directory path for the data</td></tr>
+<tr><td><code>data.experiment</code></td><td>Short experiment name/identifier</td></tr>
+<tr><td><code>data.exp_name</code></td><td>Full experiment description</td></tr>
+<tr><td><code>data.filter</code></td><td>Filter type applied to data</td></tr>
+<tr><td><code>data.filter_type</code></td><td>Specific filter implementation</td></tr>
+<tr><td><code>data.flat_filter</code></td><td>Flat filter setting</td></tr>
+<tr><td><code>data.half_fourier</code></td><td>Half-Fourier acquisition setting (e.g., "yes", "no")</td></tr>
+<tr><td><code>data.inc_exp_nr</code></td><td>Increment experiment number setting</td></tr>
+<tr><td><code>data.k_traject</code></td><td>k-space trajectory type (e.g., "cartesian", "radial", "spiral")</td></tr>
+<tr><td><code>data.over_sampling</code></td><td>Oversampling mode (e.g., "2x", "none")</td></tr>
+<tr><td><code>data.plane</code></td><td>Imaging plane orientation (e.g., "axial", "coronal", "sagittal")</td></tr>
+<tr><td><code>data.read_180_amp</code></td><td>180-degree pulse amplitude for read direction</td></tr>
+<tr><td><code>data.save_data</code></td><td>Data saving mode</td></tr>
+<tr><td><code>data.time_mag</code></td><td>Time-domain magnitude processing setting</td></tr>
+<tr><td><code>data.use_phase_cycle</code></td><td>Phase cycling setting (e.g., "yes", "no")</td></tr>
+<tr><td><code>data.window_size</code></td><td>Window size setting for data processing</td></tr>
+</table>
+
+<h2>Image Data (numpy array)</h2>
+
+<p><code>data.image</code> contains the 4D magnitude image array in canonical <strong>XYZT</strong> layout:</p>
+
+<table>
+<tr><th>Dimension</th><th>Description</th></tr>
+<tr><td><code>X</code> (axis 0)</td><td>Frequency encoding (read) dimension - horizontal in-plane direction</td></tr>
+<tr><td><code>Y</code> (axis 1)</td><td>First phase encoding dimension - vertical in-plane direction</td></tr>
+<tr><td><code>Z</code> (axis 2)</td><td>Second phase encoding dimension (slice for 2D, through-plane for 3D)</td></tr>
+<tr><td><code>T</code> (axis 3)</td><td>Time/volume/echo dimension - multiple timepoints or echo times</td></tr>
+</table>
+
+<div class="note">
+<p><strong>Data Type:</strong> <code>numpy.ndarray</code> with <code>dtype=float64</code></p>
+<p><strong>Shape:</strong> Access via <code>data.image.shape</code> → e.g., <code>(128, 80, 48, 8)</code> for (X, Y, Z, T)</p>
+<p><strong>None Check:</strong> Always verify <code>if data.image is not None:</code> before processing</p>
+<p><strong>Physical Spacing:</strong> Pixel dimensions in mm accessed via <code>data.d_read</code>, <code>data.d_phase1</code>, <code>data.d_phase2</code></p>
+</div>
+
+<h2>K-Space Data (numpy array)</h2>
+
+<p><code>data.kspace</code> contains the 4D complex FFT-input k-space array in canonical <strong>XYZT</strong> layout (only available for Prospa data):</p>
+
+<table>
+<tr><th>Dimension</th><th>Description</th></tr>
+<tr><td><code>X</code> (axis 0)</td><td>Frequency encoding (read-out) dimension in k-space</td></tr>
+<tr><td><code>Y</code> (axis 1)</td><td>First phase encoding dimension in k-space</td></tr>
+<tr><td><code>Z</code> (axis 2)</td><td>Second phase encoding dimension in k-space</td></tr>
+<tr><td><code>T</code> (axis 3)</td><td>Time/volume/echo dimension</td></tr>
+</table>
+
+<div class="note">
+<p><strong>Data Type:</strong> <code>numpy.ndarray</code> with <code>dtype=complex128</code> (complex64 conceptually, but numpy uses 128-bit for precision)</p>
+<p><strong>Shape:</strong> Same X, Y, Z, T dimensions as magnitude image</p>
+<p><strong>None Check:</strong> K-space is <code>None</code> for NIfTI files. Always verify <code>if data.kspace is not None:</code> before use</p>
+<p><strong>Semantics:</strong> This is the FFT-input k-space used by CiscView reconstruction. It is not an additional trajectory-reordered export.</p>
+<p><strong>Usage:</strong> Advanced k-space operations like filtering, subtraction, zero-filling, or custom reconstruction</p>
+</div>
+
+<h2>Common Usage Patterns</h2>
+
+<p><strong>Reading acquisition parameters:</strong></p>
+<pre>
+print(f"Echo time: {data.echo_time} ms")
+print(f"Repetition time: {data.rep_time} ms")
+print(f"Matrix size: {data.n_phase1} × {data.nr_pnts_recon}")
+print(f"Plane: {data.plane}")
+</pre>
+
+<p><strong>Accessing image dimensions:</strong></p>
+<pre>
+if data.image is not None:
+    x, y, z, t = data.image.shape
+    print(f"4D shape: {x} (read) × {y} (Y) × {z} (Z) × {t} volumes")
+</pre>
+
+<p><strong>Modifying image data:</strong></p>
+<pre>
+# Scale pixel values
+data.image = data.image * 0.5
+
+# Update display window
+data.image_max_value = float(np.max(data.image))
+data.image_min_value = float(np.min(data.image))
+</pre>
+
+<p><strong>Working with specific dimensions (XYZT layout):</strong></p>
+<pre>
+# Process all volumes (iterate on axis 3 - T dimension)
+for t in range(data.image.shape[3]):
+    data.image[:, :, :, t] = gaussian_filter(data.image[:, :, :, t], sigma=1.5)
+
+# Get middle slice from all volumes
+middle_z = data.image.shape[2] // 2
+middle_slice = data.image[:, :, middle_z, :]
+
+# Extract 3D volume from first timepoint
+volume = data.image[:, :, :, 0]  # First volume
+</pre>
+
+<p><strong>Working with k-space data:</strong></p>
+<pre>
+# Check if k-space is available (Prospa data only, not NIfTI)
+if data.kspace is not None:
+    # Access complex k-space (numpy complex128)
+    magnitude_kspace = np.abs(data.kspace)
+    phase_kspace = np.angle(data.kspace)
+    
+    # Modify k-space (e.g., central volume)
+    kspace_vol = data.kspace[:, :, :, 0]
+    filtered_kspace = ndimage.gaussian_filter(np.abs(kspace_vol), sigma=2.0)
+    
+    # Apply inverse FFT to reconstruct
+    reconstructed = np.fft.ifftn(data.kspace[:, :, :, 0])
+</pre>
+
+<h2>Data Layout Reference</h2>
+
+<div class="note">
+<p><strong>Canonical Layout (XYZT):</strong> All 4D arrays follow the XYZT convention where:</p>
+<ul>
+<li><strong>X</strong> = readout/frequency encoding direction</li>
+<li><strong>Y</strong> = first phase encoding direction</li>
+<li><strong>Z</strong> = second phase encoding direction (or slice direction for 2D)</li>
+<li><strong>T</strong> = time/volume/echo dimension (rightmost, contiguous in memory)</li>
+</ul>
+<p>Index arrays as <code>array[x, y, z, t]</code> or <code>array[:, :, :, time_index]</code> to process one volume.</p>
+</div>
+
+<div class="back-link">
+<p><a href="plugin_dev_guide.html">← Back to Plugin Development Guide</a></p>
+</div>
+
+<hr>
+<p><center><small>Complete reference for all 50 MWData fields accessible in CISCView plugins (21 scalar + 10 integer + 19 string + image + kspace)</small></center></p>
+
+</body>
+</html>

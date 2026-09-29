@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>CISCView Plugin Development Guide</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            line-height: 1.6;
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        h1 {
+            color: #333;
+            border-bottom: 3px solid #0066cc;
+            padding-bottom: 10px;
+        }
+        h2 {
+            color: #0066cc;
+            margin-top: 30px;
+        }
+        h3 {
+            color: #666;
+        }
+        code {
+            background-color: #f0f0f0;
+            padding: 2px 5px;
+            border-radius: 3px;
+            font-family: 'Courier New', monospace;
+        }
+        pre {
+            background-color: #f0f0f0;
+            padding: 15px;
+            border-left: 4px solid #0066cc;
+            overflow-x: auto;
+        }
+        .note {
+            background-color: #e3f2fd;
+            border-left: 4px solid #0066cc;
+            padding: 10px 15px;
+            margin: 15px 0;
+        }
+        .warning {
+            background-color: #fff3e0;
+            border-left: 4px solid #ff9800;
+            padding: 10px 15px;
+            margin: 15px 0;
+        }
+        table {
+            border-collapse: collapse;
+            width: 100%;
+            margin: 15px 0;
+        }
+        table td, table th {
+            border: 1px solid #ddd;
+            padding: 12px;
+            text-align: left;
+        }
+        table th {
+            background-color: #0066cc;
+            color: white;
+        }
+        table tr:nth-child(even) {
+            background-color: #f9f9f9;
+        }
+        ul, ol {
+            margin: 15px 0;
+        }
+        li {
+            margin: 8px 0;
+        }
+        .example-title {
+            font-weight: bold;
+            color: #0066cc;
+            margin-top: 15px;
+        }
+    </style>
+</head>
+<body>
+
+<h1>CISCView Plugin Development Guide</h1>
+
+<hr>
+
+<nav>
+    <strong>Contents</strong>
+    <ul>
+        <li><a href="#overview">Overview</a></li>
+        <li><a href="#quick-start">Quick Start</a></li>
+        <li><a href="#data-access">Data Access</a></li>
+        <li><a href="#examples">Example Plugins</a></li>
+        <li><a href="#plugin-api">Plugin API</a></li>
+        <li><a href="#memory-requests">Memory Requests & Probe Mode</a></li>
+        <li><a href="#requirements">Plugin Requirements</a></li>
+        <li><a href="#file-organization">File Organization</a></li>
+        <li><a href="#see-also">See Also</a></li>
+    </ul>
+</nav>
+
+<h2 id="overview">Overview</h2>
+
+<p>CISCView plugins are Python scripts that process MRI image data through a clean, simple API. The plugin system handles all the complexity of shared memory management, data serialization, and cross-platform communication automatically.</p>
+
+<p>Plugin authors only need to write the image processing logic — the infrastructure is fully managed by the bundled <code>ciscview</code> Python library.</p>
+
+<div class="note">
+<strong>Plugin environment model:</strong> CISCView stays independent of plugin dependencies. Plugin authors are expected to create and maintain their own Python environment or virtual environment, then select that interpreter when running the plugin.
+</div>
+
+<h2 id="quick-start">Quick Start</h2>
+
+<p>Here's a minimal plugin that divides all pixel values by 2:</p>
+
+<pre>import sys
+from ciscview import plugin
+
+@plugin
+def run(data):
+    if data.image is not None:
+        data.image = data.image / 2
+    data.image_max_value = 100
+
+if __name__ == '__main__':
+    sys.exit(run())</pre>
+
+<p>That's it! Save this as <code>my_plugin.py</code>, then in CISCView: <strong>Plugin → Run Plugin</strong> and select your Python .py script.</p>
+
+<div class="note">
+<strong>Note:</strong> The @plugin decorator handles all argument parsing, shared memory attachment, data serialization, and cleanup automatically.
+</div>
+
+<div class="warning">
+<strong>Important:</strong> Keep the <code>import sys</code> and <code>sys.exit(run())</code> pattern in your plugin entry point. This ensures that plugin failures return a non-zero exit code, allowing CISCView to detect and report the error correctly.
+</div>
+
+<div class="note">
+<strong>Tip:</strong> If your plugin depends on packages such as <code>antspyx</code>, <code>scipy</code>, or a GUI toolkit, choose the Python executable from the virtual environment where those packages are installed.
+</div>
+
+<h2 id="data-access">Data Access</h2>
+
+<p>Your plugin receives a <code>data</code> object with attributes for all prospa acquisition and data fields. Field names use Python conventions (snake_case).</p>
+
+<p> For a full list of fields accessible to your plugin see <a href="mwdata_fields.html"><strong>MWData Field Reference</strong></a></p>
+
+<h2 id="examples">Example Plugins</h2>
+
+<h3 class="example-title">Example 1: Pixel Value Scaling</h3>
+
+<pre>import sys
+from ciscview import plugin
+
+@plugin
+def run(data):
+    """Divide all pixel values by 2"""
+    if data.image is not None:
+        data.image = data.image / 2
+    data.image_max_value = 100
+
+if __name__ == '__main__':
+    sys.exit(run())</pre>
+
+<h3 class="example-title">Example 2: Gaussian Smoothing</h3>
+
+<pre>import sys
+from ciscview import plugin
+from scipy.ndimage import gaussian_filter
+import numpy as np
+
+@plugin
+def run(data):
+    """Apply Gaussian smoothing to image"""
+    if data.image is None:
+        return False
+    
+    print(f"Original image shape: {data.image.shape}")
+    
+    # Apply smoothing
+    smoothed = gaussian_filter(data.image, sigma=1.5)
+    data.image = smoothed
+    
+    # Update display window
+    data.image_max_value = float(np.max(data.image))
+    print(f"Smoothing complete. Max value: {data.image_max_value}")
+
+if __name__ == '__main__':
+    sys.exit(run())</pre>
+
+<h3 class="example-title">Example 3: ROI Statistics and Averaging</h3>
+
+<pre>import sys
+from ciscview import plugin
+import numpy as np
+
+@plugin
+def run(data):
+    """Calculate statistics for center ROI"""
+    if data.image is None:
+        return False
+    
+    # Get center 64×64 ROI from middle slice
+    _, _, h, w = data.image.shape
+    center_z = data.image.shape[1] // 2
+    
+    y1, y2 = h//2 - 32, h//2 + 32
+    x1, x2 = w//2 - 32, w//2 + 32
+    
+    roi = data.image[:, center_z, y1:y2, x1:x2]
+    
+    mean = np.mean(roi)
+    std = np.std(roi)
+    max_val = np.max(roi)
+    
+    print(f"ROI Statistics (center 64×64, slice {center_z}):")
+    print(f"  Mean: {mean:.2f}")
+    print(f"  Std:  {std:.2f}")
+    print(f"  Max:  {max_val:.2f}")
+
+if __name__ == '__main__':
+    sys.exit(run())</pre>
+
+<h2 id="memory-requests">Memory Requests & Probe Mode</h2>
+
+<p>Some plugins modify or return large arrays (for example, full 4D k-space). CISCView needs to allocate a shared-memory region large enough for the plugin to write the modified data back. To avoid runtime failures or complex manual sizing, plugins can declare their expected maximum memory requirement up-front.</p>
+
+<h3>How it works</h3>
+
+<ol>
+    <li>At runtime CISCView probes the plugin by running it with the <code>--probe</code> flag.</li>
+    <li>If the plugin declares a module-level constant <code>REQUIRED_SHARED_MEMORY_BYTES</code> (an integer), the probe prints that value and exits immediately.</li>
+    <li>CISCView uses the probed value to create the shared-memory segment before running the plugin for real. This preallocation avoids in-flight resizing.</li>
+    <li>If the plugin does not provide a probe value, CISCView will estimate required memory from the current <code>MWData</code> and allocate that size; the manager assumes the plugin will not change the array dimensions beyond that allocation.</li>
+</ol>
+
+<div class="note">
+    <strong>Why probe?</strong> It avoids race conditions and partial writes into an undersized mapping and makes plugins simpler to author (one line to request memory).
+</div>
+
+<h3>Helper functions</h3>
+
+<p>The bundled <code>ciscview.plugin_api</code> exposes two convenience helpers to compute safe sizes. Prefer calling these with explicit dimensions when possible (recommended for probe runs):</p>
+
+<ul>
+    <li><code>max_kspace_size(x=None, y=None, z=None, t=None)</code> — estimate bytes required for a k-space array of shape (X,Y,Z,T). If you omit dimensions, the helper can fall back to reading current <code>MWData</code> only when a <code>--mem_handle</code> mapping is available during probe; because CISCView's probe run does not attach a mem handle by default, supply explicit dimensions for reliable probe results.</li>
+    <li><code>max_image_size(x=None, y=None, z=None, t=None)</code> — estimate bytes required for image-space outputs (complex image + magnitude + phase). Prefer explicit dimensions here as well.</li>
+</ul>
+
+<h3>Plugin example (recommended)</h3>
+
+<pre>from ciscview.plugin_api import max_kspace_size
+
+# Recommended: compute probe value from explicit dimensions
+# x = read dimension, y = phase1, z = phase2, t = time
+REQUIRED_SHARED_MEMORY_BYTES = max_kspace_size(x=256, y=128, z=64, t=1)
+
+from ciscview import plugin
+import sys
+
+@plugin
+def run(data):
+    # modify data.kspace in-place or replace it with a larger array
+    ...
+
+if __name__ == '__main__':
+    sys.exit(run())
+</pre>
+
+<p><strong>Important:</strong> CISCView no longer performs an automatic resize+retry based on runtime stderr hints. Plugins are encouraged to provide a <code>REQUIRED_SHARED_MEMORY_BYTES</code> probe value (preferably computed with explicit dimensions) so the manager can allocate the correct size before running the plugin. If no probe value is provided and the plugin attempts to write more data than allocated, the plugin will fail; CISCView will report the failure and suggest using the helper functions only when a memory-related error is detected.</p>
+
+<div class="warning">
+    <strong>Note:</strong> For interactive plugins that require user input to select a larger size, implement a UI that determines the desired dimensions before heavy processing, and compute the required bytes using the helper functions so probe mode can return the correct size.
+</div>
+
+<h2 id="requirements">Plugin Requirements</h2>
+
+<h3>System Requirements</h3>
+
+<ul>
+<li><strong>Python 3.8+</strong> (must be installed on your system)</li>
+<li><strong>A plugin-managed interpreter or virtual environment</strong> selected in the Run Plugin dialog</li>
+<li><strong>numpy</strong> (<code>pip install numpy</code>)</li>
+<li><strong>Linux only:</strong> <code>sysv_ipc</code> library (<code>pip install sysv_ipc</code>)</li>
+</ul>
+
+<h3>Optional Dependencies</h3>
+
+<ul>
+<li><strong>ANTs-based processing:</strong> <code>antspyx</code></li>
+<li><strong>General image processing:</strong> <code>scipy</code>, <code>scikit-image</code>, etc.</li>
+<li><strong>Plugin-owned dialogs:</strong> a GUI toolkit such as <code>tkinter</code>, <code>PyQt</code>, or <code>PySide</code></li>
+</ul>
+
+<h3>Recommended Setup</h3>
+
+<pre>python3 -m venv .venv
+source .venv/bin/activate
+pip install numpy sysv_ipc
+
+# Add plugin-specific packages as needed
+pip install antspyx scipy</pre>
+
+<p>On Linux, <code>sysv_ipc</code> is required for the plugin to attach to shared memory. On Windows, no extra shared-memory package is needed.</p>
+
+<h2 id="plugin-api">Plugin API</h2>
+
+<h3>The @plugin Decorator</h3>
+
+<p>The <code>@plugin</code> decorator automatically:</p>
+
+<ul>
+<li>Parses <code>--mem_handle</code> command-line argument</li>
+<li>Loads metadata from <code>/tmp/.ciscview_plugin_*.json</code></li>
+<li>Attaches to cross-platform shared memory</li>
+<li>Deserializes binary QDataStream format</li>
+<li>Calls your <code>run(data)</code> function</li>
+<li>Serializes modified data</li>
+<li>Detaches and cleans up</li>
+<li>Reports success/failure via exit code (0 = success, 1 = failure)</li>
+</ul>
+
+<p>To preserve that exit code, run the decorated function through <code>sys.exit(run())</code> in your <code>__main__</code> block.</p>
+
+<h3>Return Values</h3>
+
+<pre>import sys
+from ciscview import plugin
+
+@plugin
+def run(data):
+    # Option 1: No return value (success assumed)
+    data.image /= 2
+    
+    # Option 2: Return True (explicit success)
+    return True
+    
+    # Option 3: Return False (explicit failure)
+    if invalid_condition:
+        return False
+    
+    # Option 4: Raise exception (caught and logged automatically)
+    raise ValueError("Image dimensions unexpected")
+
+if __name__ == '__main__':
+    sys.exit(run())</pre>
+
+<p>If your function returns <code>False</code> or raises an exception, the decorator converts that into a non-zero process exit code. CISCView uses that exit code to decide whether the plugin succeeded.</p>
+
+<h3>Logging and Output</h3>
+
+<p>All output appears in the CISCView plugin output window:</p>
+
+<pre>import sys
+
+@plugin
+def run(data):
+    print("Starting processing...")
+    
+    # Print statements are visible in real-time
+    for i in range(data.image.shape[0]):
+        data.image[i] *= 0.5
+        print(f"Processed echo {i+1}/{data.image.shape[0]}")
+    
+    print("Complete!")
+
+if __name__ == '__main__':
+    sys.exit(run())</pre>
+
+<h2 id="file-organization">File Organization</h2>
+
+<p>Plugins are standalone Python scripts. You can organize them however you like:</p>
+
+<pre>/my_plugins/
+  ├── divide_by_2.py
+  ├── smooth_image.py
+  └── analyze_data/
+      ├── __init__.py
+      └── roi_stats.py</pre>
+
+<p>To run a plugin: <strong>Plugins → Run Plugin → Select script</strong></p>
+
+<p>When choosing the interpreter, point CISCView to the Python executable from the environment that contains the plugin's dependencies.</p>
+
+<h2 id="see-also">See Also</h2>
+
+<ul>
+<li><a href="mwdata_fields.html"><strong>MWData Field Reference</strong></a> - Complete list of all 50 available data fields</li>
+<li><a href="manual.html">CISCView Manual</a> - Main user documentation</li>
+</ul>
+
+</body>
+</html>

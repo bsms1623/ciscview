@@ -1,0 +1,27 @@
+<RCC>
+    <qresource prefix="/">
+        <file>icons/document-export.png</file>
+        <file>icons/image-x-generic.png</file>
+        <file>icons/info.svg</file>
+        <file>icons/preferences.png</file>
+        <file>icons/window-new.svg</file>
+        <file>icons/window-close.svg</file>
+        <file>icons/gaussian128.png</file>
+        <file>icons/document-save.svg</file>
+        <file>html/about.html</file>
+        <file>html/manual.html</file>
+        <file>html/plugin_dev_guide.html</file>
+        <file>html/mwdata_fields.html</file>
+        <file>icons/help-contents.png</file>
+        <file>img/ciscviewmain.png</file>
+        <file>img/displaylimits.png</file>
+        <file>img/exportrowcol.png</file>
+        <file>img/locationbox.png</file>
+        <file>img/smoothing.png</file>
+        <file>img/wrappelines.png</file>
+        <file>python/ciscview/__init__.py</file>
+        <file>python/ciscview/plugin_api.py</file>
+        <file>python/ciscview/shm.py</file>
+        <file>python/ciscview/mwdata.py</file>
+    </qresource>
+</RCC>

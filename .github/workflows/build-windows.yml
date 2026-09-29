@@ -1,0 +1,51 @@
+name: Build Windows EXE
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  packages: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    container:
+      image: ghcr.io/bsms1623/ci_qt6_static_win:latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Configure
+        run: qt-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build
+        run: cmake --build build --parallel "$(nproc)"
+
+      - name: Strip executable
+        run: |
+          find build -type f -name 'ciscview.exe' \
+            -exec x86_64-w64-mingw32-strip --strip-unneeded {} \;
+
+      - name: Package
+        run: |
+          mkdir -p release
+          exe_path="$(find build -type f -name 'ciscview.exe' -print -quit)"
+          test -n "$exe_path"
+          cp "$exe_path" release/
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: release/ciscview.exe
+          generate_release_notes: true

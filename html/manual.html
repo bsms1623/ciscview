@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>CISCView Manual</title>
+</head>
+<body>
+<h1> <center> CISCView Manual <center> </h1>
+<center><p>CISCView is written by Nicholas Dowell 2024-2025</p></center>
+    <p><strong>Version: </strong>{{version}}</p>
+    <p><strong>Build Date:</strong> {{date}}</p>
+<center><p><a href="plugin_dev_guide.html"><strong>→ Plugin Development Guide ←</strong></a></p></center>
+<hr>
+<table>
+<tr><td>
+CISCView is an image viewer for 3D or 4D images collected using the <a href="https://magritek.com/resources/faq/">Prospa</a> platform.
+
+<br><img src=":/img/ciscviewmain.png" width=700>
+<tr><td><hr>
+<h2>Loading Data</h2>
+<ul>
+<li>Both NIfTI files (.nii, .nii.gz) and Prospa (.3d, .4d) files can be loaded from the File menu.
+<li>It is also possible to load images by dragging the
+image file into the CISCView window from your file browser. <br>
+<b>IMPORTANT:</b> if there is already an image loaded, then avoid dropping the file into the view panes as this will not be detected. </p>
+</ul>
+<p><b>TIP:</b>If you press the SHIFT key while dropping the file into the window, this will open a new instance of CISCView for your image.</p>
+
+<p><b>a note on NIfTI images...</b><br>
+NIfTI images are second-class citizens; dimension labelling with NIfTI isn't always correct. Also, since we don't have the k-space data not all
+functions work. For example, the smoothing function becomes unavailable. Wrapping PE lines is still possible for NIfTI files, but CISCView doesn't
+know which of the dimensions are phase-encoded so it just guesses.</p>
+</td></td>
+
+<tr><td><hr>
+<h2>File Menu</h2>
+<ul>
+<li><b>Load NIfTI</b> - supports 2d, 3d, 4d nii and nii.gz files
+<li><b>Load Prospa</b> - supports 3d and 4d Prospa data. A trajectory.2d and acqu.par file must also be present in the same directory.
+<li><b>Save nii</b> - CISCView lets you save your images as NIfTI files.
+</ul>
+</td></td>
+
+<tr><td><hr>
+<h2>Plugins</h2>
+<ul>
+<li><b>Run Plugin</b> - launches an external Python script using the interpreter you select.</li>
+<li><b>Python environment</b> - if a plugin depends on packages such as <code>antspyx</code>, <code>scipy</code>, or Python-side GUI libraries, select the Python executable from the virtual environment where those packages are installed.</li>
+<li><b>Linux note</b> - plugin environments on Linux must include <code>sysv_ipc</code> so the plugin can attach to shared memory.</li>
+<li><b>Data Layout</b> - Plugins receive 4D image and k-space data in canonical XYZT layout where:
+  <ul>
+  <li><b>X</b> = read-out direction (frequency encoding)</li>
+  <li><b>Y</b> = first phase-encoding direction</li>
+  <li><b>Z</b> = second phase-encoding direction (or slice direction)</li>
+  <li><b>T</b> = time/volume/echo dimension</li>
+  </ul>
+</li>
+<li><b>Available Data</b> - Plugins have access to:
+  <ul>
+  <li><code>data.image</code> - 4D magnitude image array (X, Y, Z, T) in physical units</li>
+  <li><code>data.kspace</code> - 4D complex FFT-input k-space array (X, Y, Z, T), matching the data path CiscView uses for reconstruction</li>
+  <li>All acquisition parameters (spacing, FOV, echo time, bandwidth, etc.)</li>
+  </ul>
+</li>
+</ul>
+<p>See the <a href="plugin_dev_guide.html"><strong>Plugin Development Guide</strong></a> for setup details and example dependencies.</p>
+</td></td>
+
+<tr><td><hr>
+<h2>View Menu</h2>
+<ul>
+<li><b>Show Magnitude</b> - the only option available for NIfTI data. For Prospa data, the magnitude image is calculated from the complex data using the abs function.
+<li><b>Show Phase</b> - this option is only available for Prospa data. The phase image is calculated from the complex data using the arg function.
+By default, the min/max values are set to cover the full range of the possible phases (-pi to +pi).
+<li><b>Show k-space</b> - this is only available for Prospa data. If your data is acquired with 2x oversampling then you will always be
+shown all the k-space data.
+<li><b>Full Parameters</b> - CISCView will attempt to read and display the contents of fullPar.par in the same directory as the .3d/.4d data file.
+<li><b>View Labels</b> - toggle image dimension labels on/off. Labels are disabled when viewing k-space data.
+<li><b>Show Oversampling</b> - if data was acquired with 2x oversampling, you can toggle the full FOV in the read direction. This option is
+disabled when viewing k-space data.
+</ul>
+</td></td>
+
+<tr><td><hr>
+<h2>Navigation</h2>
+<br><img src=":/img/locationbox.png" align=left>
+The three orthogonal planes are clickable so you may surf around the images with your mouse. You can also specify the co-ordinates from the "Location"
+box or drag the sliders under each image pane.<br>
+<b>4D data</b> - If you read in 4D data (.4d, .nii) you can navigate through the volumes by changing the volume number in the Location box.
+</td></td>
+
+<tr><td><hr>
+<h2>Windowing</h2><p>
+<br><img src=":/img/displaylimits.png" align=left>
+Change the greyscale intensity of the pixels by setting a minimum (black) and maximum (white) value. By default these are set to the min/max
+values in your data and the shade of grey will change linearly across this range.</p>
+</td></td>
+
+<tr><td><hr>
+<h2>Wrap PE Lines</h2>
+<br><img src=":/img/wrappelines.png" align=left>
+If you scan an object away from the centre of the magnet you will likely see fold-over artefacts with narrow FOVs. You can wrap the image in both
+phase-encoding directions to centre your image.</p>
+</td></td>
+
+<tr><td><hr>
+<h2>Smoothing</h2>
+<br><img src=":/img/smoothing.png" align=left>
+When enabled, this will apply a gaussian smoothing to the image data. Enter the desired gaussian smoothing factor sigma. Hovering over this
+value will pop up a tooltip showing the FWHH of the gaussian kernel. Two options exist but the resulting smoothing is similar. The quick
+version does separable gaussian smoothing (3 smooths in each dimension) while the slow version applies a 3D gaussian kernal to each point.
+</td></td>
+
+<tr><td><hr>
+<h2>Column/Row Exports</h2>
+<br><img src=":/img/exportrowcol.png" align=left>
+You can view the data along a row or column of the image by clicking the icon to the right of the co-ordinates in the Location group box.
+The data will be updated as you navigate around the image. <b>For 4D data,</b> you can see the pixel value across all volumes in your dataset
+by clicking the icon next to the volume number in Location box.
+
+</td></td>
+</table>
+</body>
+</html>
