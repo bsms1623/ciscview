@@ -151,42 +151,17 @@ class Win32SharedMemory:
 class SysVSharedMemory:
     """Linux shared memory using SysV IPC."""
     
-    def __init__(self, size: int):
+    def __init__(self, size: int, sysv_key=None):
         self.size = size
-        self.key = self._find_key_by_size(size)
+        if isinstance(sysv_key, int) and not isinstance(sysv_key, bool) and sysv_key > 0:
+            self.key = sysv_key
+        else:
+            logger.warning("No valid 'sysv_key' in plugin metadata; cannot locate the "
+                           "shared memory segment (searching by size is disabled)")
+            self.key = -1
         self.shm = None
         self.buf = None
-        
-    def _find_key_by_size(self, target_size: int) -> int:
-        """Find a SysV shared memory segment with the target size."""
-        try:
-            if not os.path.exists('/proc/sysvipc/shm'):
-                logger.error("/proc/sysvipc/shm not available")
-                return -1
-            
-            with open('/proc/sysvipc/shm', 'r') as f:
-                lines = f.readlines()
-                for line in lines[1:]:  # Skip header
-                    parts = line.strip().split()
-                    if len(parts) < 4:
-                        continue
-                    
-                    try:
-                        key = int(parts[0])
-                        size = int(parts[3])
-                        
-                        if size == target_size:
-                            logger.info(f"Found matching segment: key={key}, size={size}")
-                            return key
-                    except (ValueError, IndexError):
-                        continue
-            
-            logger.warning(f"No segment found with size {target_size}")
-            return -1
-        except Exception as e:
-            logger.error(f"Error reading /proc/sysvipc/shm: {e}")
-            return -1
-    
+
     def attach(self) -> bool:
         """Attach to the SysV shared memory segment."""
         if self.key <= 0:
@@ -196,6 +171,15 @@ class SysVSharedMemory:
         try:
             import sysv_ipc
             self.shm = sysv_ipc.SharedMemory(key=self.key, flags=0)
+            if self.shm.size != self.size:
+                logger.error(f"SysV segment size mismatch: key={self.key}, "
+                             f"expected {self.size}, got {self.shm.size}")
+                try:
+                    self.shm.detach()
+                except Exception:
+                    pass
+                self.shm = None
+                return False
             buffer_type = ctypes.c_char * self.shm.size
             self.buf = buffer_type.from_address(self.shm.address)
             logger.info(f"Attached to SysV shared memory: key={self.key}, size={self.shm.size} bytes")
@@ -238,7 +222,7 @@ def create_shared_memory(metadata: dict):
         return Win32SharedMemory(mapping_name, size)
     
     elif platform.system() == 'Linux':
-        return SysVSharedMemory(size)
+        return SysVSharedMemory(size, metadata.get('sysv_key'))
     
     else:
         raise NotImplementedError(f"Platform {platform.system()} is not supported")

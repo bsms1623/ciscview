@@ -122,7 +122,12 @@ bool PluginManager::runPlugin(const QString& pythonPath, const QString& scriptPa
         qWarning() << "Failed to create shared memory segment";
         return false;
     }
+#ifdef _WIN32
     appendLog(QString("Created shared memory \"%1\" with size %2\n\n").arg(memoryHandle).arg(requiredSize));
+#else
+    appendLog(QString("Created shared memory \"%1\" with size %2 (SysV key %3)\n\n")
+                  .arg(memoryHandle).arg(requiredSize).arg(memoryManager->getNativeSysVKey()));
+#endif
     
     // Write MWdata to shared memory
     appendLog("Serializing and writing MWdata to shared memory...\n");
@@ -183,6 +188,10 @@ bool PluginManager::runPlugin(const QString& pythonPath, const QString& scriptPa
     // Linux: Write size for discovery via /proc/sysvipc/shm
     metadata["search_size"] = static_cast<qint64>(requiredSize);
     metadata["platform"] = "linux";
+    const int sysvKey = memoryManager->getNativeSysVKey();
+    if (sysvKey > 0) {
+        metadata["sysv_key"] = sysvKey;
+    }
 #endif
     
     // Get the address of the shared memory (if attached)
@@ -197,6 +206,7 @@ bool PluginManager::runPlugin(const QString& pythonPath, const QString& scriptPa
         metadataFile.close();
         appendLog(QString("Wrote metadata file: \"%1\"\n\n").arg(metadataPath));
         qDebug() << "Wrote metadata file:" << metadataPath;
+        qDebug().noquote() << "Plugin metadata:" << QJsonDocument(metadata).toJson(QJsonDocument::Compact);
     } else {
         appendLog(QString("ERROR: Failed to write metadata file: %1\n").arg(metadataPath));
         qWarning() << "Failed to write metadata file:" << metadataPath;

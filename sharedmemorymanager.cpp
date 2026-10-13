@@ -3,6 +3,11 @@
 #include <QByteArray>
 #include <QDebug>
 #include <cstring>
+#ifndef _WIN32
+#include <sys/ipc.h>
+#include <sys/shm.h>
+#include <QFile>
+#endif
 
 SharedMemoryManager::SharedMemoryManager()
 #ifdef _WIN32
@@ -730,12 +735,23 @@ int SharedMemoryManager::getNativeSysVKey() const {
         return -1;
     }
     
-    // On Linux, Qt uses SysV IPC with a key derived from the memory handle
-    // Unfortunately, there's no public API to get the actual SysV key from QSharedMemory
-    // So we return -1 to indicate it's not available, and Python will need to 
-    // derive it the same way Qt does (or we'll use an alternative method)
-    
-    return -1;
+    // Qt derives the SysV key as ftok(nativeKey(), 'Q')
+    const QString nativeKey = sharedMemory->nativeKey();
+    if (nativeKey.isEmpty()) {
+        return -1;
+    }
+    const key_t key = ftok(QFile::encodeName(nativeKey).constData(), 'Q');
+    if (key == static_cast<key_t>(-1)) {
+        qWarning() << "ftok failed for shared memory key" << nativeKey;
+        return -1;
+    }
+
+    // Confirm the segment actually exists under this key
+    if (shmget(key, 0, 0) == -1) {
+        qWarning() << "shmget failed for computed SysV key" << key << "- key unavailable";
+        return -1;
+    }
+    return static_cast<int>(key);
 }
 #endif
 
