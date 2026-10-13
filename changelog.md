@@ -6,6 +6,24 @@ The format is based loosely on Keep a Changelog and follows Semantic Versioning 
 
 ---
 
+## [1.2.0] - 2026-10-13
+
+### Changed
+- Refactored orthogonal slice rendering to provide crisp 1:1 pixel display.
+- Applied physical voxel scaling using item-level transforms instead of raster scaling.
+- Disabled smooth image filtering to improve visual fidelity when inspecting MRI data.
+
+---
+
+## [1.1.0] - 2026-10-13
+
+### Fixed
+- Eliminated potential plugin attachment collisions when using Linux SysV shared memory.
+- Plugins now attach to the exact shared memory segment using the SysV key passed through plugin metadata rather than searching for a segment with a matching size.
+
+---
+
+
 ## [1.0.0] - 2026-09-29
 
 ### Changed

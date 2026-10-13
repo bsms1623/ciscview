@@ -14,6 +14,10 @@ set(CMAKE_AUTORCC ON)
 # Find Qt and the numerical and NIfTI libraries used by the application.
 find_package(Qt6 REQUIRED COMPONENTS Core Gui Widgets Charts)
 find_package(GSL REQUIRED)
+
+#zlib caused issues in the past with picking the dynamic lib so be specific here
+set(ZLIB_INCLUDE_DIR "/toolchain/install-qt6.8/include")
+set(ZLIB_LIBRARY "/toolchain/install-qt6.8/lib/libzs.a")
 find_package(ZLIB REQUIRED)
 
 find_path(NIFTI_INCLUDE_DIR nifti1_io.h PATH_SUFFIXES nifti)

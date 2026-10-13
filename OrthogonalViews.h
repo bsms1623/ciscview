@@ -68,7 +68,7 @@ private:
 
     int*** create8bitArray();
     QPixmap generatePixmap(const Plane plane, const int slice);
-    void setLines(Plane plane, ClickableGraphicsScene *scene, QPixmap *pixmap, int row, int col, QGraphicsLineItem *rowLine, QGraphicsLineItem *colLine);
+    void setLines(Plane plane, QPixmap *pixmap, int row, int col, QGraphicsLineItem *rowLine, QGraphicsLineItem *colLine);
 };
 
 #endif // ORTHOGONALVIEWS_H
